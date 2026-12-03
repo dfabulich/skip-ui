@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -41,8 +42,8 @@ class EditableAttributedTextRenderingTests {
             assertEquals(TextDecoration.Underline, span.item.textDecoration)
             assertTrue(span.item.color.red > span.item.color.green)
             assertTrue(requireNotNull(span.item.baselineShift).multiplier > 0f)
-            val link = text.getUrlAnnotations(span.start, span.end).single()
-            assertEquals("https://example.com", link.item.url)
+            val link = text.getLinkAnnotations(span.start, span.end).single()
+            assertEquals("https://example.com", (link.item as LinkAnnotation.Url).url)
             assertEquals(span.start, link.start)
             assertEquals(span.end, link.end)
         }

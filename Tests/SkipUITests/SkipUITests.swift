@@ -116,6 +116,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performGesture
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -419,6 +420,61 @@ final class SkipUITests: SkipUITestCase {
                     .accessibilityIdentifier("text")
                     .onLongPressGesture { pressed = true }
                 Text(pressed ? "yes" : "no")
+                    .accessibilityIdentifier("status")
+            }
+        }
+    }
+
+    func testMarkdownLinkOpenURLIntercept() throws {
+        try testUI(view: {
+            OpenURLLinkTestView().accessibilityIdentifier("test-view")
+        }, eval: { rule in
+            try check(rule, id: "status", hasText: "no")
+            #if SKIP
+            rule.onNodeWithTag("text").performFirstLinkClick()
+            #endif
+            try check(rule, id: "status", hasText: "yes")
+        })
+    }
+    struct OpenURLLinkTestView: View {
+        @State var opened = false
+        var body: some View {
+            VStack {
+                Text("Tap [intercept](example://intercept)")
+                    .environment(\.openURL, OpenURLAction { _ in
+                        opened = true
+                        return OpenURLAction.Result.handled
+                    })
+                    .accessibilityIdentifier("text")
+                Text(opened ? "yes" : "no")
+                    .accessibilityIdentifier("status")
+            }
+        }
+    }
+
+    // `Text(AttributedString)` renders styled runs rather than Markdown nodes, so test its links separately
+    func testAttributedStringLinkOpenURLIntercept() throws {
+        try testUI(view: {
+            AttributedStringLinkTestView().accessibilityIdentifier("test-view")
+        }, eval: { rule in
+            try check(rule, id: "status", hasText: "none")
+            #if SKIP
+            rule.onNodeWithTag("text").performFirstLinkClick()
+            #endif
+            try check(rule, id: "status", hasText: "example://intercept?index=3")
+        })
+    }
+    struct AttributedStringLinkTestView: View {
+        @State var opened = "none"
+        var body: some View {
+            VStack {
+                Text(try! AttributedString(markdown: "Tap **[intercept](example://intercept?index=3)**"))
+                    .environment(\.openURL, OpenURLAction { url in
+                        opened = url.absoluteString
+                        return OpenURLAction.Result.handled
+                    })
+                    .accessibilityIdentifier("text")
+                Text(opened)
                     .accessibilityIdentifier("status")
             }
         }
